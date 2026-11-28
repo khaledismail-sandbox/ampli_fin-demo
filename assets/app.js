@@ -269,7 +269,8 @@ function login() {
   return (
     '<div class="hero login-art"><div class="wallet-chip"></div><strong>Amplitude Pay</strong></div>' +
     heading("Sign in to your wallet") +
-    '<form id="login-form"><label for="name">Name</label><input id="name" class="amp-mask" required maxlength="45" autocomplete="off"><label for="number">Profile number</label><input id="number" class="amp-mask" required type="number" min="1" max="99999" step="1" value="1"><p class="hint amp-mask" id="id-preview"></p><button class="primary">Sign in</button></form>'
+    '<form id="login-form"><label for="name">Name</label><input id="name" class="amp-mask" required maxlength="45" autocomplete="off"><label for="number">Profile number</label><input id="number" class="amp-mask" required type="number" min="1" max="99999" step="1" value="1"><p class="hint amp-mask" id="id-preview"></p><button class="primary">Sign in</button></form>' +
+    '<details class="login-options"><summary>Session options</summary><label><input type="checkbox" id="review-upload" role="switch"> Review mobile bill after upload</label></details>' 
   );
 }
 const historyRows = () => [
@@ -335,32 +336,14 @@ function address() {
         btn("Choose another document", "switch", "link") +
         "</div>"
       : "") +
-    Object.entries(docs)
-      .map(
-        ([k, [name, sub, icon]]) =>
-          '<button type="button" class="doc" aria-pressed="' +
-          (app.current === k) +
-          '" data-doc="' +
-          k +
-          '"><span class="avatar">' +
-          icon +
-          "</span><span><strong>" +
-          name +
-          "</strong><small>" +
-          sub +
-          '</small></span><span class="end">' +
-          (app.current === k ? "●" : "○") +
-          "</span></button>",
-      )
-      .join("") +
-    (app.current
-      ? '<div class="panel preview amp-block" aria-label="Sample document preview"><small>Sample document</small><h3>' +
-        docs[app.current][0] +
-        "</h3><p>Alex Morgan · Dubai</p></div>"
-      : "") +
-    '<button class="primary" data-act="upload" ' +
-    (!app.current ? "disabled" : "") +
-    ">Upload document</button>"
+    '<label for="document-type">Document type</label><select id="document-type"><option value="" disabled' +
+    (!app.current ? " selected" : "") + '>Select a document type</option>' +
+    Object.entries(docs).map(([key, [label]]) =>
+      '<option value="' + key + '"' + (app.current === key ? " selected" : "") + '>' + label + '</option>'
+    ).join("") + '</select>' +
+    '<label for="address-file">Proof of address</label><div class="amp-block"><input id="address-file" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"' +
+    (!app.current ? " disabled" : "") + '></div><p class="hint">PDF, JPG or PNG</p>' +
+    '<button type="button" class="primary" data-act="upload" disabled>Upload document</button>' 
   );
 }
 function draw() {
@@ -528,7 +511,7 @@ function choose(k) {
   guidePicker = false;
   emit("Address Document Selected");
   if (first && k === "mobile_phone_bill") {
-    app.arm = preview ? "treatment" : sdk.assignment();
+    app.arm = preview ? "treatment" : app.reviewUpload ? null : sdk.assignment();
     if (app.arm) emit("$exposure", { flag_key: flagKey, variant: app.arm });
   }
   app.guidance = app.arm === "treatment" && k === "mobile_phone_bill";
@@ -537,7 +520,7 @@ function choose(k) {
   if (app.guidance) emit("Document Guidance Viewed");
 }
 function upload() {
-  if (!app.current || app.rejected || app.stage !== "address") return;
+  if (!app.current || app.rejected || app.stage !== "address" || !document.getElementById("address-file")?.files.length) return;
   const props = { attempt_number: ++app.attempt };
   emit("Address Document Submitted", props);
   if (app.current === "mobile_phone_bill") {
@@ -558,6 +541,12 @@ function upload() {
   if (preview) draw();
   else page("transfer/review");
 }
+document.addEventListener("change", (e) => {
+  if (e.target.id === "document-type" && Object.hasOwn(docs, e.target.value)) choose(e.target.value);
+  if (e.target.id === "address-file") {
+    main.querySelector('[data-act="upload"]').disabled = !e.target.files.length;
+  }
+});
 document.addEventListener("input", () => {
   if (route === "login") {
     const f = document.querySelector("#name");
@@ -579,6 +568,7 @@ document.addEventListener("submit", async (e) => {
     if (!form.isConnected) return;
     user = idFor(name, form.querySelector("#number").value);
     sessionStorage.finUser = user;
+    sessionStorage.finReviewUpload = String(document.getElementById("review-upload").checked);
     profile = read(user, {
       history: [],
       name,
@@ -600,6 +590,7 @@ document.addEventListener("submit", async (e) => {
       id: crypto.randomUUID(),
       amount,
       stage: profile.verified ? "review" : "details",
+      reviewUpload: sessionStorage.finReviewUpload === "true",
       attempt: 0,
     };
     save();
@@ -617,10 +608,6 @@ document.addEventListener("submit", async (e) => {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  if (b.dataset.doc) {
-    choose(b.dataset.doc);
-    return;
-  }
   if (b.dataset.row !== undefined) {
     if (route !== "activity") page("activity");
     detail = b.dataset.row;
@@ -645,7 +632,7 @@ document.addEventListener("click", (e) => {
     case "switch":
       guidePicker = true;
       draw();
-      main.querySelector('[data-doc="household_electricity_bill"]').focus();
+      main.querySelector("#document-type").focus();
       break;
     case "upload":
       upload();
@@ -666,6 +653,7 @@ document.addEventListener("click", (e) => {
     case "logout":
       clearTimeout(timer);
       sessionStorage.removeItem("finUser");
+      sessionStorage.removeItem("finReviewUpload");
       sdk.resetIdentity();
       user = null;
       profile = {};

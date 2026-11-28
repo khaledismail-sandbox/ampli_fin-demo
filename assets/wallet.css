@@ -384,3 +384,24 @@ summary {
     box-shadow: 0 22px 64px #233c642b;
   }
 }
+
+main:has(#login-form) {
+  display: flex;
+  flex-direction: column;
+}
+.login-options {
+  align-self: flex-end;
+  margin-top: auto;
+  padding-top: 24px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.login-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.login-options input {
+  width: auto;
+  accent-color: var(--blue);
+}
