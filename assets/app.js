@@ -1,6 +1,18 @@
 import { wordmark, mark } from "./brand.js";
 import { apiKey, flagKey } from "./config.js";
 const base = new URL("../", import.meta.url);
+// Replay snapshots must carry the wallet design across history-based route changes.
+const walletSheet = document.querySelector('link[rel="stylesheet"]');
+const rules = walletSheet.sheet?.cssRules;
+if (rules?.length) {
+  const style = document.createElement("style");
+  style.textContent = Array.from(rules, rule => rule.cssText).join("\n");
+  walletSheet.replaceWith(style);
+} else {
+  walletSheet.href = new URL("assets/wallet.css", base).href;
+}
+document.querySelector('link[rel="icon"]').href = new URL("assets/mark.png", base).href;
+
 const getRoute = () =>
   location.pathname
     .slice(base.pathname.length)
