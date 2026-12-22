@@ -223,6 +223,7 @@ function page(path, replace = false) {
   detail = "";
   guidePicker = false;
   draw();
+  document.getElementById("main").scrollTop = 0;
   window.scrollTo(0, 0);
   if (next === "debug" || preview) return;
   emit("[Amplitude] Page Viewed", {
