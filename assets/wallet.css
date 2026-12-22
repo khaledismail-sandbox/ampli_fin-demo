@@ -26,7 +26,8 @@ body {
 }
 #phone {
   width: min(100%, 428px);
-  min-height: min(840px, 100svh);
+  height: 100vh;
+  height: 100dvh;
   background: white;
   display: flex;
   flex-direction: column;
@@ -66,6 +67,8 @@ header {
 main {
   padding: 14px 25px 30px;
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   outline: none;
 }
 h1,
@@ -373,15 +376,38 @@ summary {
   font-size: 27px;
   letter-spacing: -0.045em;
 }
-@media (min-width: 540px) {
+header, nav {
+  flex-shrink: 0;
+}
+@media (min-width: 440px) {
   body {
-    padding: 22px;
+    padding: 12px;
   }
   #phone {
-    min-height: 790px;
-    border: 7px solid #182337;
-    border-radius: 39px;
-    box-shadow: 0 22px 64px #233c642b;
+    width: 402px;
+    height: min(850px, calc(100vh - 24px));
+    height: min(850px, calc(100dvh - 24px));
+    border: 7px solid #171b22;
+    border-radius: 46px;
+    box-shadow: 0 0 0 2px #727982, 0 12px 28px #233c6426;
+  }
+  #phone::before, #phone::after {
+    content: "";
+    display: block;
+    flex-shrink: 0;
+    align-self: center;
+    background: #171b22;
+    border-radius: 12px;
+  }
+  #phone::before {
+    width: 60px;
+    height: 12px;
+    margin: 10px 0 0;
+  }
+  #phone::after {
+    width: 104px;
+    height: 4px;
+    margin: 6px 0 8px;
   }
 }
 
